@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Advanced Math Quiz</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .container {
+            background: white;
+            width: 550px;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        h2 {
+            color: #5a67d8;
+        }
+
+        input, select, textarea {
+            width: 90%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            background: #5a67d8;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #434190;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #timer {
+            font-weight: bold;
+            font-size: 18px;
+            color: #e53e3e;
+        }
+
+        .result-card {
+            background: #f7fafc;
+            margin: 8px 0;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: left;
+        }
+
+        .correct {
+            color: green;
+            font-weight: bold;
+        }
+
+        .wrong {
+            color: red;
+            font-weight: bold;
+        }
+
+        .notanswered {
+            color: orange;
+            font-weight: bold;
+        }
+
+        #answersList {
+            max-height: 220px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        .score-box {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Advanced Math Quiz</h2>
+
+    <div id="nameSection">
+        <input type="text" id="username" placeholder="Enter your name">
+        <select id="level">
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+            <option value="extreme">Extreme</option>
+        </select>
+        <button onclick="startQuiz()">Start Quiz</button>
+    </div>
+
+    <div id="quizSection" class="hidden">
+        <h3 id="question"></h3>
+        <p id="timer">Time Left: 10s</p>
+        <input type="number" id="answer" placeholder="Enter answer">
+        <button onclick="checkAnswer()">Submit</button>
+        <p id="progress"></p>
+    </div>
+
+    <div id="resultSection" class="hidden">
+        <div class="score-box">
+            <h3 id="finalResult"></h3>
+        </div>
+        <div id="answersList"></div>
+
+        <h4>Feedback</h4>
+        <textarea id="feedback" rows="3" placeholder="Write your feedback..."></textarea>
+        <button onclick="submitFeedback()">Submit</button>
+        <p id="thankMessage"></p>
+    </div>
+
+</div>
+
+<script>
+
+let username;
+let score = 0;
+let questionCount = 0;
+let totalQuestions = 15;
+let correctAnswer;
+let timer;
+let timeLeft = 10;
+let selectedLevel;
+let answersReview = [];
+
+// Start Quiz
+function startQuiz() {
+
+    username = document.getElementById("username").value;
+    if (username.trim() === "") {
+        alert("Enter your name!");
+        return;
+    }
+
+    selectedLevel = document.getElementById("level").value;
+
+    document.getElementById("nameSection").classList.add("hidden");
+    document.getElementById("quizSection").classList.remove("hidden");
+
+    generateQuestion();
+}
+
+// Generate Question (Increasing Difficulty)
+function generateQuestion() {
+
+    clearInterval(timer);
+    timeLeft = 10;
+    document.getElementById("timer").innerText = "Time Left: 10s";
+
+    let min, max;
+    let stage = Math.floor(questionCount / 3);
+
+    if (selectedLevel === "easy") {
+        min = 1 + stage * 10;
+        max = 20 + stage * 10;
+    }
+    else if (selectedLevel === "medium") {
+        min = 30 + stage * 15;
+        max = 70 + stage * 15;
+    }
+    else if (selectedLevel === "hard") {
+        min = 80 + stage * 20;
+        max = 130 + stage * 20;
+    }
+
+    const operations = ["+", "-", "*", "/"];
+    let op = operations[Math.floor(Math.random() * operations.length)];
+    let a, b, questionText;
+
+    if (selectedLevel === "extreme") {
+
+        const extremeOps = ["+", "-", "*", "/", "square", "sqrt", "cuberoot"];
+        op = extremeOps[Math.floor(Math.random() * extremeOps.length)];
+        a = Math.floor(Math.random() * 25) + 1;
+
+        if (op === "square") {
+            correctAnswer = a * a;
+            questionText = `${a}²`;
+        }
+        else if (op === "sqrt") {
+            correctAnswer = a;
+            let num = a * a;
+            questionText = `√${num}`;
+        }
+        else if (op === "cuberoot") {
+            correctAnswer = a;
+            let num = a * a * a;
+            questionText = `∛${num}`;
+        }
+        else {
+            b = Math.floor(Math.random() * 20) + 1;
+            if (op === "/") a = b * (Math.floor(Math.random() * 10) + 1);
+            correctAnswer = eval(a + op + b);
+            questionText = `${a} ${op} ${b}`;
+        }
+
+    } else {
+
+        a = Math.floor(Math.random() * (max - min + 1)) + min;
+        b = Math.floor(Math.random() * (max - min + 1)) + min;
+
+        if (op === "/") {
+            b = Math.floor(Math.random() * 10) + 1;
+            a = b * (Math.floor(Math.random() * 10) + 1);
+        }
+
+        correctAnswer = eval(a + op + b);
+        questionText = `${a} ${op} ${b}`;
+    }
+
+    document.getElementById("question").innerText =
+        `Q${questionCount + 1}: ${questionText} = ?`;
+
+    document.getElementById("progress").innerText =
+        `Question ${questionCount + 1} of ${totalQuestions}`;
+
+    answersReview.push({
+        question: questionText,
+        correct: correctAnswer
+    });
+
+    startTimer();
+}
+
+// Timer
+function startTimer() {
+    timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timer").innerText = "Time Left: " + timeLeft + "s";
+        if (timeLeft === 0) {
+            clearInterval(timer);
+            checkAnswer(true);
+        }
+    }, 1000);
+}
+
+// Check Answer
+function checkAnswer(timeUp = false) {
+
+    clearInterval(timer);
+
+    let userAnswerInput = document.getElementById("answer").value;
+    let userAnswer = parseFloat(userAnswerInput);
+
+    let last = answersReview[answersReview.length - 1];
+
+    if (timeUp || userAnswerInput.trim() === "") {
+        last.user = "Not Answered";
+        last.status = "notanswered";
+    }
+    else if (userAnswer === correctAnswer) {
+        score++;
+        last.user = userAnswer;
+        last.status = "correct";
+    }
+    else {
+        last.user = userAnswer;
+        last.status = "wrong";
+    }
+
+    questionCount++;
+    document.getElementById("answer").value = "";
+
+    if (questionCount < totalQuestions) {
+        generateQuestion();
+    } else {
+        showResult();
+    }
+}
+
+// Show Result
+function showResult() {
+
+    document.getElementById("quizSection").classList.add("hidden");
+    document.getElementById("resultSection").classList.remove("hidden");
+
+    document.getElementById("finalResult").innerText =
+        `${username}, Your Score: ${score} / ${totalQuestions}`;
+
+    let html = "";
+
+    answersReview.forEach((item, index) => {
+        html += `
+        <div class="result-card">
+            <b>Q${index + 1}:</b> ${item.question} = ${item.correct}<br>
+            Your Answer: <span class="${item.status}">
+                ${item.user}
+            </span>
+        </div>`;
+    });
+
+    document.getElementById("answersList").innerHTML = html;
+}
+
+// Feedback
+function submitFeedback() {
+    let feedback = document.getElementById("feedback").value;
+    if (feedback.trim() === "") {
+        alert("Please enter feedback!");
+        return;
+    }
+
+    document.getElementById("thankMessage").innerText =
+        "Thank you for your feedback! 😊";
+
+    setTimeout(resetApp, 3000);
+}
+
+// Reset
+function resetApp() {
+
+    username = "";
+    score = 0;
+    questionCount = 0;
+    answersReview = [];
+
+    document.getElementById("username").value = "";
+    document.getElementById("feedback").value = "";
+    document.getElementById("answer").value = "";
+    document.getElementById("thankMessage").innerText = "";
+    document.getElementById("answersList").innerHTML = "";
+
+    document.getElementById("resultSection").classList.add("hidden");
+    document.getElementById("nameSection").classList.remove("hidden");
+}
+
+</script>
+
+</body>
+</html>
